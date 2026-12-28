@@ -1,0 +1,202 @@
+
+name: Build CSC Center APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/brijesh/csccenter
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "CSCCenter"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.brijesh.csccenter'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.brijesh.csccenter'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="CSC Center"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/brijesh/csccenter/MainActivity.java <<'EOF'
+          package com.brijesh.csccenter;
+
+          import android.app.*;
+          import android.os.*;
+          import android.graphics.Color;
+          import android.view.*;
+          import android.widget.*;
+
+          public class MainActivity extends Activity {
+              LinearLayout page;
+              int navy = Color.rgb(26,42,108);
+
+              public void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(navy);
+                  getWindow().setNavigationBarColor(navy);
+
+                  ScrollView scroll = new ScrollView(this);
+                  page = new LinearLayout(this);
+                  page.setOrientation(1);
+                  page.setPadding(18,20,18,30);
+                  page.setBackgroundColor(Color.rgb(245,247,252));
+                  scroll.addView(page);
+                  setContentView(scroll);
+
+                  TextView head = new TextView(this);
+                  head.setText("VANETIYA MOBILE\nCSC CENTER");
+                  head.setTextColor(Color.WHITE);
+                  head.setTextSize(25);
+                  head.setGravity(17);
+                  head.setPadding(12,35,12,35);
+                  head.setBackgroundColor(navy);
+                  page.addView(head);
+
+                  TextView welcome = new TextView(this);
+                  welcome.setText("आपका स्वागत है");
+                  welcome.setTextSize(21);
+                  welcome.setTextColor(navy);
+                  welcome.setGravity(17);
+                  welcome.setPadding(8,20,8,12);
+                  page.addView(welcome);
+
+                  addTitle("हमारी सेवाएं");
+                  addCard("ऑनलाइन फॉर्म", "सरकारी एवं अन्य ऑनलाइन आवेदन");
+                  addCard("ब्लैक एंड व्हाइट प्रिंट", "प्रिंट और फोटोकॉपी सेवा");
+                  addCard("कलर प्रिंट", "कलर प्रिंट एवं डॉक्यूमेंट");
+                  addCard("बिजली बिल", "बिजली बिल भुगतान सहायता");
+                  addCard("CSC सेवाएं", "डिजिटल एवं नागरिक सेवाएं");
+
+                  addTitle("संपर्क करें");
+                  addCard("VANETIYA MOBILE", "नन्दावता, जिला मंदसौर");
+
+                  Button contact = new Button(this);
+                  contact.setText("WhatsApp पर संपर्क करें");
+                  page.addView(contact);
+                  contact.setOnClickListener(v -> {
+                      try {
+                          startActivity(new android.content.Intent(
+                              android.content.Intent.ACTION_VIEW,
+                              android.net.Uri.parse("https://wa.me/91")));
+                      } catch(Exception e) {}
+                  });
+
+                  TextView footer = new TextView(this);
+                  footer.setText("CSC CENTER • DIGITAL SERVICES");
+                  footer.setGravity(17);
+                  footer.setTextColor(navy);
+                  footer.setPadding(5,25,5,10);
+                  page.addView(footer);
+              }
+
+              void addTitle(String s) {
+                  TextView t = new TextView(this);
+                  t.setText(s);
+                  t.setTextSize(20);
+                  t.setTextColor(navy);
+                  t.setPadding(4,22,4,10);
+                  page.addView(t);
+              }
+
+              void addCard(String title, String sub) {
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(1);
+                  box.setPadding(18,15,18,15);
+                  box.setBackgroundColor(Color.WHITE);
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                      -1,-2);
+                  lp.setMargins(0,5,0,9);
+                  page.addView(box,lp);
+
+                  TextView a = new TextView(this);
+                  a.setText(title);
+                  a.setTextSize(18);
+                  a.setTextColor(navy);
+                  box.addView(a);
+
+                  TextView c = new TextView(this);
+                  c.setText(sub);
+                  c.setTextSize(14);
+                  c.setTextColor(Color.DKGRAY);
+                  box.addView(c);
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: |
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSC-Center-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
