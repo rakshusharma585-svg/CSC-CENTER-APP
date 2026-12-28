@@ -1,34 +1,35 @@
 
-name: Build VANETIYA MOBILE CSC APP
+name: Build VANETIYA MOBILE CSC App
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Install Gradle
         run: |
-          curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
-          unzip -q gradle.zip
-          echo "$PWD/gradle-8.9/bin" >> "$GITHUB_PATH"
+          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q gradle-8.9-bin.zip
+          echo "$PWD/gradle-8.9/bin" >> $GITHUB_PATH
 
-      - name: Create project
+      - name: Create Android Project
         run: |
           mkdir -p app/src/main/java/com/brijesh/csccenter
-          mkdir -p app/src/main/res/drawable-nodpi
-
-          if [ -f logo.png ]; then
-            cp logo.png app/src/main/res/drawable-nodpi/logo.png
-          fi
+          mkdir -p app/src/main/res/drawable
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -59,15 +60,17 @@ jobs:
           plugins {
               id 'com.android.application'
           }
+
           android {
               namespace 'com.brijesh.csccenter'
               compileSdk 35
+
               defaultConfig {
                   applicationId 'com.brijesh.csccenter'
                   minSdk 23
                   targetSdk 35
-                  versionCode 4
-                  versionName '4.0'
+                  versionCode 5
+                  versionName '5.0'
               }
           }
           EOF
@@ -75,8 +78,12 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <application
+                  android:allowBackup="true"
+                  android:label="VANETIYA MOBILE"
+                  android:icon="@drawable/app_logo"
+                  android:roundIcon="@drawable/app_logo"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
-                  android:label="VANETIYA MOBILE CSC CENTER">
+                  android:usesCleartextTraffic="true">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
@@ -87,6 +94,27 @@ jobs:
                   </activity>
               </application>
           </manifest>
+          EOF
+
+          cat > app/src/main/res/drawable/app_logo.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#08266B"
+                  android:pathData="M8,4 L100,4 Q104,4 104,8 L104,100 Q104,104 100,104 L8,104 Q4,104 4,100 L4,8 Q4,4 8,4 Z"/>
+              <path android:fillColor="#FFC928"
+                  android:pathData="M15,43 L54,15 L93,43 Z"/>
+              <path android:fillColor="#FFFFFF"
+                  android:pathData="M22,43 L86,43 L86,88 L22,88 Z"/>
+              <path android:fillColor="#0878E8"
+                  android:pathData="M29,49 L79,49 L79,60 L29,60 Z"/>
+              <path android:fillColor="#08266B"
+                  android:pathData="M44,66 L64,66 L64,88 L44,88 Z"/>
+              <path android:fillColor="#FFC928"
+                  android:pathData="M17,91 L91,91 L91,97 L17,97 Z"/>
+          </vector>
           EOF
 
           cat > app/src/main/java/com/brijesh/csccenter/MainActivity.java <<'EOF'
@@ -100,439 +128,428 @@ jobs:
           import android.graphics.drawable.GradientDrawable;
           import android.view.*;
           import android.widget.*;
+          import java.util.*;
 
           public class MainActivity extends Activity {
 
-              int navy=0xFF08266B, blue=0xFF0878E8;
-              int gold=0xFFFFC928, bg=0xFFF1F6FF;
-              int white=Color.WHITE;
-              String phone="917999373971";
-              LinearLayout root,content,bottom;
+              int navy = Color.rgb(8,38,107);
+              int blue = Color.rgb(8,120,232);
+              int gold = Color.rgb(255,201,40);
+              int pale = Color.rgb(241,246,255);
+              int dark = Color.rgb(30,42,65);
+
+              LinearLayout root, content, bottom;
               ScrollView scroll;
 
-              String[] serviceNames={
-                  "ऑनलाइन फॉर्म","PAN कार्ड","प्रिंट एवं फोटोकॉपी",
-                  "बिजली बिल","बैंकिंग सेवाएं","आधार सेवाएं",
-                  "सरकारी योजनाएं","रेलवे टिकट","अन्य CSC सेवाएं"
+              String[] serviceNames = {
+                  "Online Forms", "PAN Card",
+                  "Printing & Xerox", "Electricity Bill",
+                  "Banking Services", "Aadhaar Help",
+                  "Government Schemes", "Railway Help",
+                  "Other CSC Services"
               };
 
-              String[][] details={
-                  {
-                      "सरकारी नौकरी के आवेदन",
-                      "कॉलेज एवं विश्वविद्यालय फॉर्म",
-                      "स्कॉलरशिप आवेदन",
-                      "सरकारी भर्ती फॉर्म",
-                      "परीक्षा आवेदन",
-                      "फॉर्म प्रिंट एवं डाउनलोड"
-                  },
-                  {
-                      "नया PAN कार्ड आवेदन की जानकारी",
-                      "PAN कार्ड में सुधार की जानकारी",
-                      "PAN कार्ड डाउनलोड सहायता",
-                      "PAN आवेदन की स्थिति की जानकारी"
-                  },
-                  {
-                      "Black & White Print",
-                      "Color Print",
-                      "Photocopy",
-                      "Document Scan",
-                      "Photo Print",
-                      "Document PDF"
-                  },
-                  {
-                      "बिजली बिल की जानकारी",
-                      "बिल की राशि जांचने में सहायता",
-                      "ऑनलाइन भुगतान सहायता",
-                      "भुगतान रसीद प्रिंट"
-                  },
-                  {
-                      "उपलब्ध बैंकिंग सेवाओं की जानकारी",
-                      "AEPS सेवा की जानकारी",
-                      "DBT संबंधी जानकारी",
-                      "बैंकिंग सहायता"
-                  },
-                  {
-                      "उपलब्ध आधार केंद्र सेवाओं की जानकारी",
-                      "आधार अपडेट संबंधी जानकारी",
-                      "आधार डाउनलोड सहायता",
-                      "अपॉइंटमेंट संबंधी जानकारी"
-                  },
-                  {
-                      "सरकारी योजनाओं की जानकारी",
-                      "पात्रता संबंधी जानकारी",
-                      "आवेदन प्रक्रिया की जानकारी",
-                      "आवेदन स्थिति सहायता"
-                  },
-                  {
-                      "रेलवे टिकट बुकिंग संबंधी जानकारी",
-                      "टिकट की स्थिति की जानकारी",
-                      "बुकिंग सहायता"
-                  },
-                  {
-                      "अन्य डिजिटल सेवाओं की जानकारी",
-                      "ऑनलाइन दस्तावेज सहायता",
-                      "फॉर्म एवं प्रिंट सेवाएं"
-                  }
+              String[] serviceIcons = {
+                  "📝", "💳", "🖨️", "💡",
+                  "🏦", "🪪", "🏛️", "🚆", "🌐"
               };
 
-              String[] icons={"📄","🪪","🖨","⚡","🏦","🆔","🏛","🚆","▦"};
-              int[] colors={
-                  0xFF0878E8,0xFFED2760,0xFF8028C9,
-                  0xFF0BAA59,0xFFF07816,0xFF0896AD,
-                  0xFF5266D8,0xFFDB8A19,0xFF0896AD
+              String[][] serviceDetails = {
+                  {"Government recruitment forms", "College and university forms",
+                   "Scholarship application information", "Exam forms and downloads"},
+                  {"New PAN application information", "PAN correction assistance",
+                   "PAN download and status help"},
+                  {"Black & white printing", "Colour printing",
+                   "Photocopy and scanning", "Photo and PDF printing"},
+                  {"Electricity bill information", "Bill payment assistance",
+                   "Receipt and payment status help"},
+                  {"AEPS service information", "DBT information",
+                   "Banking service availability depends on authorization"},
+                  {"Aadhaar update information", "Aadhaar download assistance",
+                   "Appointment and status help"},
+                  {"Government scheme information", "Eligibility guidance",
+                   "Application and status assistance"},
+                  {"Railway ticket information", "PNR status assistance",
+                   "Train information"},
+                  {"Digital service information", "Online application assistance",
+                   "Other available CSC services"}
               };
 
-              GradientDrawable box(int color,int radius) {
-                  GradientDrawable d=new GradientDrawable();
+              @Override
+              public void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(navy);
+                  getWindow().setNavigationBarColor(navy);
+                  showApp();
+              }
+
+              GradientDrawable shape(int color, int radius) {
+                  GradientDrawable d = new GradientDrawable();
                   d.setColor(color);
                   d.setCornerRadius(radius);
                   return d;
               }
 
-              GradientDrawable gradient(int a,int b,int radius) {
-                  GradientDrawable d=new GradientDrawable(
-                      GradientDrawable.Orientation.LEFT_RIGHT,
-                      new int[]{a,b});
-                  d.setCornerRadius(radius);
+              GradientDrawable borderShape(int color, int stroke, int radius) {
+                  GradientDrawable d = shape(color, radius);
+                  d.setStroke(2, stroke);
                   return d;
               }
 
-              TextView text(String s,int size,int color,boolean bold) {
-                  TextView t=new TextView(this);
-                  t.setText(s);
+              TextView text(String value, int size, int color, boolean bold) {
+                  TextView t = new TextView(this);
+                  t.setText(value);
                   t.setTextSize(size);
                   t.setTextColor(color);
-                  if(bold)t.setTypeface(null,Typeface.BOLD);
+                  t.setGravity(Gravity.CENTER);
+                  if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                  t.setPadding(8, 7, 8, 7);
                   return t;
               }
 
-              void add(LinearLayout p,View v) {
-                  p.addView(v,new LinearLayout.LayoutParams(-1,-2));
+              LinearLayout column() {
+                  LinearLayout l = new LinearLayout(this);
+                  l.setOrientation(LinearLayout.VERTICAL);
+                  return l;
               }
 
-              public void onCreate(Bundle b) {
-                  super.onCreate(b);
-                  getWindow().setStatusBarColor(navy);
-                  getWindow().setNavigationBarColor(navy);
+              LinearLayout.LayoutParams lp(int w, int h) {
+                  return new LinearLayout.LayoutParams(w, h);
+              }
 
-                  root=new LinearLayout(this);
-                  root.setOrientation(1);
-                  root.setBackgroundColor(bg);
+              void showApp() {
+                  root = column();
+                  root.setBackgroundColor(pale);
                   setContentView(root);
 
-                  makeHeader();
+                  LinearLayout top = new LinearLayout(this);
+                  top.setGravity(Gravity.CENTER_VERTICAL);
+                  top.setPadding(16, 9, 16, 9);
+                  top.setBackgroundColor(navy);
 
-                  scroll=new ScrollView(this);
-                  scroll.setFillViewport(true);
+                  ImageView smallLogo = new ImageView(this);
+                  smallLogo.setImageResource(R.drawable.app_logo);
+                  top.addView(smallLogo, lp(42,42));
 
-                  content=new LinearLayout(this);
-                  content.setOrientation(1);
-                  content.setPadding(14,12,14,20);
+                  TextView topTitle = text("CSC DIGITAL SERVICES", 16,
+                          Color.WHITE, true);
+                  topTitle.setGravity(Gravity.CENTER_VERTICAL);
+                  top.addView(topTitle, new LinearLayout.LayoutParams(
+                          0, -2, 1));
+
+                  root.addView(top, lp(-1,58));
+
+                  scroll = new ScrollView(this);
+                  scroll.setFillViewport(false);
+                  content = column();
+                  content.setPadding(14, 12, 14, 18);
                   scroll.addView(content);
+                  root.addView(scroll, new LinearLayout.LayoutParams(
+                          -1, 0, 1));
 
-                  root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+                  bottom = new LinearLayout(this);
+                  bottom.setGravity(Gravity.CENTER);
+                  bottom.setBackgroundColor(Color.WHITE);
+                  bottom.setElevation(12);
+                  root.addView(bottom, lp(-1,76));
 
-                  makeBottom();
-                  home();
+                  homePage();
+                  navigation();
               }
 
-              void makeHeader() {
-                  LinearLayout h=new LinearLayout(this);
-                  h.setGravity(Gravity.CENTER_VERTICAL);
-                  h.setPadding(13,12,13,12);
-                  h.setBackground(gradient(0xFF04164C,0xFF1049A5,0));
-                  root.addView(h);
-
-                  try {
-                      ImageView logo=new ImageView(this);
-                      int id=getResources().getIdentifier(
-                          "logo","drawable",getPackageName());
-                      if(id!=0) {
-                          logo.setImageResource(id);
-                          logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                          h.addView(logo,new LinearLayout.LayoutParams(67,67));
-                      } else {
-                          TextView badge=text("VM",21,navy,true);
-                          badge.setGravity(Gravity.CENTER);
-                          badge.setBackground(box(gold,60));
-                          h.addView(badge,new LinearLayout.LayoutParams(58,58));
-                      }
-                  } catch(Exception e) {}
-
-                  LinearLayout names=new LinearLayout(this);
-                  names.setOrientation(1);
-                  names.setPadding(12,0,0,0);
-                  h.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-
-                  add(names,text("VANETIYA MOBILE",20,white,true));
-                  add(names,text("CSC CENTER",19,gold,true));
-                  add(names,text("Digital India • Digital Seva",10,white,true));
-
-                  TextView menu=text("☰",27,white,true);
-                  h.addView(menu);
-                  menu.setOnClickListener(v -> contact());
+              void section(String title) {
+                  TextView t = text(title, 19, navy, true);
+                  t.setGravity(Gravity.CENTER_VERTICAL);
+                  t.setPadding(5, 15, 5, 10);
+                  content.addView(t);
               }
 
-              void reset(String title) {
+              void homePage() {
                   content.removeAllViews();
-                  TextView t=text(title,22,navy,true);
-                  t.setPadding(4,12,4,13);
-                  add(content,t);
-                  scroll.scrollTo(0,0);
-              }
 
-              void section(String s) {
-                  TextView t=text(s,19,navy,true);
-                  t.setPadding(3,17,3,10);
-                  add(content,t);
-              }
+                  LinearLayout hero = column();
+                  hero.setGravity(Gravity.CENTER);
+                  hero.setPadding(12, 20, 12, 20);
+                  hero.setBackground(shape(navy, 24));
 
-              void home() {
-                  reset("नमस्ते! आपका स्वागत है 👋");
+                  ImageView logo = new ImageView(this);
+                  logo.setImageResource(R.drawable.app_logo);
+                  hero.addView(logo, lp(100,100));
 
-                  LinearLayout hero=new LinearLayout(this);
-                  hero.setOrientation(1);
-                  hero.setPadding(18,20,18,20);
-                  hero.setBackground(gradient(0xFF061A59,0xFF0878E8,20));
-                  add(content,hero);
+                  TextView brand = text("VANETIYA MOBILE", 27,
+                          Color.WHITE, true);
+                  hero.addView(brand);
 
-                  add(hero,text("VANETIYA MOBILE",25,white,true));
-                  add(hero,text("CSC CENTER",24,gold,true));
-                  add(hero,text("आपकी सभी डिजिटल सेवाएं एक ही जगह पर",14,white,true));
+                  TextView center = text("CSC CENTER", 22, gold, true);
+                  hero.addView(center);
 
-                  TextView location=text("📍 नन्दावता, जिला मंदसौर (म.प्र.)",14,navy,true);
-                  location.setGravity(Gravity.CENTER);
-                  location.setPadding(8,11,8,11);
-                  location.setBackground(box(gold,25));
-                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-                  lp.topMargin=15;
-                  hero.addView(location,lp);
+                  hero.addView(text("आपकी डिजिटल सेवा, आपके पास", 15,
+                          Color.WHITE, false));
 
-                  LinearLayout shop=new LinearLayout(this);
-                  shop.setOrientation(1);
-                  shop.setGravity(Gravity.CENTER);
-                  shop.setPadding(12,14,12,14);
-                  shop.setBackground(box(white,17));
-                  LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);
-                  sp.setMargins(0,12,0,0);
-                  content.addView(shop,sp);
-                  add(shop,text("🏪",35,navy,true));
-                  add(shop,text("VANETIYA MOBILE",23,navy,true));
-                  add(shop,text("CSC CENTER",14,blue,true));
+                  hero.addView(text("नन्दावता, जिला मंदसौर, मध्य प्रदेश",
+                          14, Color.WHITE, false));
 
-                  section("⭐ हमारी मुख्य सेवाएं");
-                  serviceGrid();
+                  LinearLayout.LayoutParams hp = lp(-1, -2);
+                  hp.bottomMargin = 12;
+                  content.addView(hero, hp);
 
-                  section("🚀 QUICK ACTION");
+                  section("⚡ Quick Actions");
 
-                  LinearLayout actions=new LinearLayout(this);
-                  actions.setOrientation(0);
-                  add(content,actions);
-                  quick(actions,"WhatsApp","●",0xFF08A94D,() -> whatsapp());
-                  quick(actions,"Call","☎",blue,() -> dial());
-                  quick(actions,"Rate List","₹",0xFF8128C8,() -> rates());
-                  quick(actions,"Address","⌖",0xFFF07816,() -> contact());
+                  LinearLayout quick = new LinearLayout(this);
+                  quick.setGravity(Gravity.CENTER);
+                  quick.setOrientation(LinearLayout.HORIZONTAL);
 
-                  section("हमसे संपर्क करें");
-                  card("VANETIYA MOBILE CSC CENTER",
-                      "📍 नन्दावता, जिला मंदसौर, मध्य प्रदेश\n☎ 7999373971");
-                  bottomSelect(0);
-              }
+                  quick.addView(action("📞", "Call", () -> callShop()),
+                          new LinearLayout.LayoutParams(0,100,1));
+                  quick.addView(action("💬", "WhatsApp", () -> whatsapp()),
+                          new LinearLayout.LayoutParams(0,100,1));
+                  quick.addView(action("📍", "Location", () -> location()),
+                          new LinearLayout.LayoutParams(0,100,1));
 
-              void serviceGrid() {
-                  for(int i=0;i<serviceNames.length;i+=2) {
-                      LinearLayout row=new LinearLayout(this);
-                      row.setOrientation(0);
-                      LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
-                      rp.setMargins(0,0,0,8);
-                      content.addView(row,rp);
+                  content.addView(quick);
 
-                      for(int j=i;j<Math.min(i+2,serviceNames.length);j++) {
-                          final int index=j;
-                          LinearLayout c=new LinearLayout(this);
-                          c.setOrientation(1);
-                          c.setGravity(Gravity.CENTER);
-                          c.setPadding(5,13,5,13);
-                          c.setBackground(box(white,17));
-                          c.setElevation(3);
+                  section("Our Digital Services");
 
-                          LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,112,1);
-                          cp.setMargins(3,2,3,2);
-                          row.addView(c,cp);
+                  for (int i=0; i<serviceNames.length; i+=2) {
+                      LinearLayout row = new LinearLayout(this);
+                      row.setOrientation(LinearLayout.HORIZONTAL);
 
-                          TextView ic=text(icons[j],27,colors[j],true);
-                          ic.setGravity(Gravity.CENTER);
-                          add(c,ic);
+                      final int first = i;
+                      row.addView(serviceCard(i),
+                              new LinearLayout.LayoutParams(0,142,1));
 
-                          TextView n=text(serviceNames[j],13,navy,true);
-                          n.setGravity(Gravity.CENTER);
-                          n.setPadding(2,7,2,0);
-                          add(c,n);
-
-                          c.setOnClickListener(v -> openService(index));
+                      if (i+1 < serviceNames.length) {
+                          row.addView(serviceCard(i+1),
+                                  new LinearLayout.LayoutParams(0,142,1));
+                      } else {
+                          View empty = new View(this);
+                          row.addView(empty,
+                                  new LinearLayout.LayoutParams(0,142,1));
                       }
-                  }
-              }
 
-              void quick(LinearLayout p,String label,String icon,int color,Runnable r) {
-                  LinearLayout c=new LinearLayout(this);
-                  c.setOrientation(1);
-                  c.setGravity(Gravity.CENTER);
-                  c.setPadding(2,10,2,10);
-                  c.setBackground(box(color,14));
-                  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,83,1);
-                  cp.setMargins(3,0,3,0);
-                  p.addView(c,cp);
-                  add(c,text(icon,23,white,true));
-                  TextView t=text(label,11,white,true);
-                  t.setGravity(Gravity.CENTER);
-                  add(c,t);
-                  c.setOnClickListener(v -> r.run());
-              }
-
-              void card(String title,String detail) {
-                  LinearLayout c=new LinearLayout(this);
-                  c.setOrientation(1);
-                  c.setPadding(16,15,16,15);
-                  c.setBackground(box(white,16));
-                  c.setElevation(2);
-                  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-                  p.setMargins(0,5,0,9);
-                  content.addView(c,p);
-                  add(c,text(title,17,navy,true));
-                  TextView d=text(detail,13,0xFF53627B,false);
-                  d.setPadding(0,7,0,0);
-                  add(c,d);
-              }
-
-              void servicePage(String title,String[] list) {
-                  reset(title);
-                  card("VANETIYA MOBILE CSC CENTER",
-                      "आपकी सेवा में • नन्दावता, जिला मंदसौर");
-                  section("उपलब्ध सेवाएं");
-
-                  for(String item:list) {
-                      LinearLayout c=new LinearLayout(this);
-                      c.setGravity(Gravity.CENTER_VERTICAL);
-                      c.setPadding(13,13,13,13);
-                      c.setBackground(box(white,13));
-                      LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-                      p.setMargins(0,4,0,5);
-                      content.addView(c,p);
-                      TextView tick=text("✓",18,0xFF0BAA59,true);
-                      c.addView(tick,new LinearLayout.LayoutParams(35,-2));
-                      c.addView(text(item,14,navy,true),
-                          new LinearLayout.LayoutParams(0,-2,1));
+                      content.addView(row);
                   }
 
-                  section("सहायता एवं जानकारी");
-                  card("जरूरी सूचना",
-                      "सेवा की उपलब्धता, पात्रता, दस्तावेज और शुल्क आवेदन के प्रकार के अनुसार अलग हो सकते हैं। सही जानकारी के लिए दुकान से संपर्क करें।");
-                  actionButton("WhatsApp पर जानकारी लें",() -> whatsapp());
-                  actionButton("कॉल करें",() -> dial());
+                  section("About Our Center");
+                  TextView about = text(
+                      "VANETIYA MOBILE CSC CENTER में विभिन्न डिजिटल सेवाओं की जानकारी और आवेदन में सहायता उपलब्ध है। सेवाओं की वास्तविक उपलब्धता और शुल्क के लिए संपर्क करें।",
+                      15, dark, false);
+                  about.setBackground(shape(Color.WHITE,16));
+                  content.addView(about, lp(-1,-2));
+
+                  TextView note = text(
+                      "नोट: बैंकिंग, AEPS और सरकारी सेवाएँ संबंधित अधिकृत प्रदाता की अनुमति और उपलब्धता पर निर्भर हैं।",
+                      13, navy, false);
+                  content.addView(note);
               }
 
-              void openService(int index) {
-                  servicePage(serviceNames[index],details[index]);
+              LinearLayout action(String icon, String name, Runnable run) {
+                  LinearLayout box = column();
+                  box.setGravity(Gravity.CENTER);
+                  box.setPadding(4,8,4,8);
+                  box.setBackground(borderShape(Color.WHITE, 0xFFDCE6F7, 16));
+
+                  box.addView(text(icon, 29, navy, true));
+                  box.addView(text(name, 14, navy, true));
+                  box.setOnClickListener(v -> run.run());
+                  return box;
               }
 
-              void services() {
-                  reset("सभी डिजिटल सेवाएं");
-                  for(int i=0;i<serviceNames.length;i++) {
-                      final int index=i;
-                      card(icons[i]+"  "+serviceNames[i],
-                          "सेवा की जानकारी और उपलब्ध विकल्प देखने के लिए खोलें");
-                      content.getChildAt(content.getChildCount()-1)
-                          .setOnClickListener(v -> openService(index));
+              LinearLayout serviceCard(int index) {
+                  LinearLayout card = column();
+                  card.setGravity(Gravity.CENTER);
+                  card.setPadding(6,10,6,10);
+                  card.setBackground(borderShape(Color.WHITE,
+                          0xFFDCE6F7, 17));
+
+                  LinearLayout.LayoutParams p = lp(0,142);
+                  p.setMargins(4,4,4,4);
+                  card.setElevation(2);
+
+                  card.addView(text(serviceIcons[index], 34,
+                          navy, true));
+                  card.addView(text(serviceNames[index], 15,
+                          navy, true));
+
+                  card.setOnClickListener(v -> servicePage(index));
+                  return card;
+              }
+
+              void servicePage(int index) {
+                  content.removeAllViews();
+
+                  content.addView(text(serviceIcons[index], 55,
+                          navy, true));
+                  content.addView(text(serviceNames[index], 25,
+                          navy, true));
+
+                  section("Available Assistance");
+
+                  for (String detail : serviceDetails[index]) {
+                      TextView item = text("✓  " + detail, 16,
+                              dark, false);
+                      item.setGravity(Gravity.CENTER_VERTICAL);
+                      item.setBackground(shape(Color.WHITE,12));
+                      LinearLayout.LayoutParams p = lp(-1,-2);
+                      p.setMargins(0,5,0,5);
+                      content.addView(item,p);
                   }
-                  bottomSelect(1);
+
+                  section("Contact For Assistance");
+
+                  content.addView(text(
+                      "इस सेवा की उपलब्धता, आवश्यक दस्तावेज और वर्तमान शुल्क जानने के लिए हमसे संपर्क करें।",
+                      15, dark, false));
+
+                  addBigButton("WhatsApp पर संपर्क करें", gold,
+                          () -> whatsapp());
+                  addBigButton("Call करें: 7999373971", blue,
+                          () -> callShop());
+
+                  addBigButton("← वापस Home पर जाएँ", navy,
+                          () -> homePage());
               }
 
-              void rates() {
-                  reset("सेवा शुल्क / Rate List");
-                  card("Black & White Print","रेट दुकान पर पूछें");
-                  card("Color Print","रेट दुकान पर पूछें");
-                  card("Photocopy","रेट दुकान पर पूछें");
-                  card("Online Forms","फॉर्म के अनुसार शुल्क");
-                  card("PAN / अन्य सेवाएं","सेवा के अनुसार शुल्क");
-                  card("Electricity Bill","बिल के अनुसार भुगतान");
-                  card("महत्वपूर्ण सूचना",
-                      "सभी शुल्क और सरकारी फीस आवेदन के प्रकार के अनुसार बदल सकते हैं। अंतिम शुल्क दुकान पर पुष्टि करें।");
-                  actionButton("WhatsApp पर रेट पूछें",() -> whatsapp());
-                  bottomSelect(2);
-              }
-
-              void contact() {
-                  reset("हमसे संपर्क करें");
-                  card("VANETIYA MOBILE CSC CENTER","YOUR SHOP");
-                  card("दुकान का पता","नन्दावता, जिला मंदसौर, मध्य प्रदेश");
-                  card("मोबाइल नंबर","7999373971");
-                  actionButton("WhatsApp पर संपर्क करें",() -> whatsapp());
-                  actionButton("फोन कॉल करें",() -> dial());
-                  bottomSelect(3);
-              }
-
-              void actionButton(String label,Runnable r) {
-                  Button b=new Button(this);
-                  b.setText(label);
-                  b.setTextColor(white);
-                  b.setAllCaps(false);
-                  b.setBackground(gradient(navy,blue,16));
-                  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+              void addBigButton(String title, int color, Runnable run) {
+                  TextView button = text(title, 17,
+                          color == gold ? navy : Color.WHITE, true);
+                  button.setBackground(shape(color,15));
+                  LinearLayout.LayoutParams p = lp(-1,58);
                   p.setMargins(0,7,0,7);
-                  content.addView(b,p);
-                  b.setOnClickListener(v -> r.run());
+                  content.addView(button,p);
+                  button.setOnClickListener(v -> run.run());
               }
 
-              void makeBottom() {
-                  bottom=new LinearLayout(this);
-                  bottom.setBackgroundColor(navy);
-                  bottom.setPadding(2,5,2,5);
-                  root.addView(bottom);
-                  String[] labels={"⌂\nHome","▦\nServices","▤\nRate List","☎\nContact"};
-                  for(int i=0;i<4;i++) {
-                      final int n=i;
-                      TextView t=text(labels[i],13,white,true);
-                      t.setGravity(Gravity.CENTER);
-                      bottom.addView(t,new LinearLayout.LayoutParams(0,57,1));
-                      t.setOnClickListener(v -> {
-                          if(n==0)home();
-                          if(n==1)services();
-                          if(n==2)rates();
-                          if(n==3)contact();
-                      });
+              void ratePage() {
+                  content.removeAllViews();
+                  content.addView(text("SERVICE RATE LIST", 25,
+                          navy, true));
+                  content.addView(text("VANETIYA MOBILE CSC CENTER",
+                          18, blue, true));
+
+                  String[] rates = {
+                      "Black & White Printing",
+                      "Colour Printing",
+                      "Photocopy / Xerox",
+                      "Scanning",
+                      "Online Form Filling",
+                      "PAN Card Assistance",
+                      "Electricity Bill Assistance",
+                      "Other Digital Services"
+                  };
+
+                  for (String rate : rates) {
+                      TextView item = text(rate +
+                              "\nRate: Contact for current price",
+                              16, dark, true);
+                      item.setBackground(shape(Color.WHITE,14));
+                      LinearLayout.LayoutParams p = lp(-1,-2);
+                      p.setMargins(0,5,0,5);
+                      content.addView(item,p);
                   }
+
+                  content.addView(text(
+                      "सभी सेवाओं का शुल्क काम और सेवा प्रदाता के अनुसार अलग हो सकता है।",
+                      14, navy, false));
+                  addBigButton("Rate जानने के लिए WhatsApp करें",
+                          gold, () -> whatsapp());
               }
 
-              void bottomSelect(int selected) {
-                  if(bottom==null)return;
-                  for(int i=0;i<bottom.getChildCount();i++) {
-                      TextView t=(TextView)bottom.getChildAt(i);
-                      t.setTextColor(i==selected?gold:white);
+              void contactPage() {
+                  content.removeAllViews();
+                  content.addView(text("CONTACT US", 27,
+                          navy, true));
+                  content.addView(text("VANETIYA MOBILE CSC CENTER",
+                          20, blue, true));
+
+                  content.addView(text("📍 नन्दावता, जिला मंदसौर, मध्य प्रदेश",
+                          17, dark, true));
+                  content.addView(text("📞 7999373971", 19,
+                          navy, true));
+
+                  addBigButton("Call Now", blue, () -> callShop());
+                  addBigButton("WhatsApp Now", gold, () -> whatsapp());
+                  addBigButton("Open Location", navy, () -> location());
+              }
+
+              void navigation() {
+                  bottom.removeAllViews();
+
+                  navItem("🏠","Home",0);
+                  navItem("🛠️","Services",1);
+                  navItem("📋","Rate List",2);
+                  navItem("☎️","Contact",3);
+              }
+
+              void navItem(String icon, String label, int page) {
+                  LinearLayout item = column();
+                  item.setGravity(Gravity.CENTER);
+                  item.addView(text(icon,23,navy,true));
+                  item.addView(text(label,13,navy,true));
+
+                  bottom.addView(item,
+                          new LinearLayout.LayoutParams(0,-1,1));
+
+                  item.setOnClickListener(v -> {
+                      if (page == 0) homePage();
+                      if (page == 1) {
+                          content.removeAllViews();
+                          section("All Digital Services");
+                          for (int i=0;i<serviceNames.length;i++) {
+                              final int x=i;
+                              addBigButton(serviceIcons[i]+"  "+
+                                      serviceNames[i], Color.WHITE,
+                                      () -> servicePage(x));
+                          }
+                      }
+                      if (page == 2) ratePage();
+                      if (page == 3) contactPage();
+                      scroll.post(() -> scroll.scrollTo(0,0));
+                  });
+              }
+
+              void callShop() {
+                  try {
+                      Intent i = new Intent(Intent.ACTION_DIAL);
+                      i.setData(android.net.Uri.parse("tel:7999373971"));
+                      startActivity(i);
+                  } catch (Exception e) {
+                      Toast.makeText(this,"Call app not available",
+                              Toast.LENGTH_SHORT).show();
                   }
               }
 
               void whatsapp() {
                   try {
-                      startActivity(new Intent(Intent.ACTION_VIEW,
-                          android.net.Uri.parse("https://wa.me/"+phone)));
-                  } catch(Exception e) {
-                      Toast.makeText(this,"WhatsApp उपलब्ध नहीं है",Toast.LENGTH_SHORT).show();
+                      Intent i = new Intent(Intent.ACTION_VIEW);
+                      i.setData(android.net.Uri.parse(
+                              "https://wa.me/917999373971"));
+                      startActivity(i);
+                  } catch (Exception e) {
+                      Toast.makeText(this,"WhatsApp open nahi hua",
+                              Toast.LENGTH_SHORT).show();
                   }
               }
 
-              void dial() {
-                  startActivity(new Intent(Intent.ACTION_DIAL,
-                      android.net.Uri.parse("tel:7999373971")));
+              void location() {
+                  try {
+                      Intent i = new Intent(Intent.ACTION_VIEW,
+                          android.net.Uri.parse(
+                          "geo:0,0?q=Nandawata+Mandsaur+Madhya+Pradesh"));
+                      startActivity(i);
+                  } catch (Exception e) {
+                      Toast.makeText(this,"Map open nahi hua",
+                              Toast.LENGTH_SHORT).show();
+                  }
               }
           }
           EOF
 
       - name: Build APK
-        run: gradle assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: VANETIYA-MOBILE-CSC-APP
+          name: VANETIYA-MOBILE-CSC-APK
           path: app/build/outputs/apk/debug/app-debug.apk
